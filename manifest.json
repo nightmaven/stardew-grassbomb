@@ -1,0 +1,10 @@
+{
+  "Name": "Grass Bomb",
+  "Author": "bluquill",
+  "Version": "1.0.0",
+  "Description": "A bomb that explodes into a field of grass!",
+  "UniqueID": "bluquill.GrassBomb",
+  "EntryDll": "GrassBomb.dll",
+  "MinimumApiVersion": "4.0.0",
+  "UpdateKeys": [],
+}
