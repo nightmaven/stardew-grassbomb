@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using HarmonyLib;
@@ -21,6 +22,11 @@ namespace GrassBomb
 
         static string grassBombName = "bluquill.GrassBomb.grassBomb";
         static string grassBombTexture = "Objects/bluquill.GrassBomb.grassBomb";
+
+
+		static int sg_count = 0;
+		static int tp_count = 0;
+		static int adj_count = 0;
 		
 
         public static void Initialize(IMonitor monitor, ModConfig config, Harmony harmony)
@@ -37,6 +43,101 @@ namespace GrassBomb
             );
         }
 		
+
+		static bool hasAdjacentGrass(GameLocation location, Microsoft.Xna.Framework.Vector2 tileLocation){
+			adj_count++;
+			// Microsoft.Xna.Framework.Vector2 toCheck = new Microsoft.Xna.Framework.Vector2(tileLocation.X-1, tileLocation.Y-1);
+			// for(int i = 0; i < 3; i++){
+			// 	for(int j = 0; j < 3; j++) {
+			// 		if(location.terrainFeatures.TryGetValue(toCheck, out var feature) && feature is Grass){
+			// 			return true;
+			// 		};
+			// 		toCheck.Y++;
+			// 	}
+			// 	toCheck.Y = tileLocation.Y-1;
+			// 	toCheck.X++;
+			// }
+			// return false;
+			return (location.terrainFeatures.TryGetValue(new Microsoft.Xna.Framework.Vector2(tileLocation.X + 1, tileLocation.Y), out var featureX) && featureX is Grass) ||
+				   (location.terrainFeatures.TryGetValue(new Microsoft.Xna.Framework.Vector2(tileLocation.X - 1, tileLocation.Y), out var featureX2) && featureX2 is Grass) ||
+				   (location.terrainFeatures.TryGetValue(new Microsoft.Xna.Framework.Vector2(tileLocation.X, tileLocation.Y - 1), out var featureY) && featureY is Grass) ||
+				   (location.terrainFeatures.TryGetValue(new Microsoft.Xna.Framework.Vector2(tileLocation.X, tileLocation.Y + 1), out var featureY2) && featureY2 is Grass);
+		}
+
+
+		static bool tryPlaceBombGrass(GameLocation location, Microsoft.Xna.Framework.Vector2 tileLocation, bool ignoreAdjacency=false){
+			tp_count++;
+			if (!location.objects.ContainsKey(tileLocation) && 
+					!location.terrainFeatures.ContainsKey(tileLocation) && 
+					location.isTileOnMap(tileLocation) && 
+					//location.isTileLocationOpen(tileLocation) && 
+					location.CanItemBePlacedHere(tileLocation) && 
+					//location.isTilePlaceable(tileLocation) &&
+				   	((!ignoreAdjacency && hasAdjacentGrass(location, tileLocation)) || ignoreAdjacency)
+				) 
+					{
+		    	location.terrainFeatures.Add(tileLocation, new Grass(1, 4));
+				return true;
+			}
+			return false;
+		}
+
+		static void startGrassPlace(GameLocation location, int radius, Microsoft.Xna.Framework.Vector2 point, Microsoft.Xna.Framework.Vector2 origin, string fromDirection){
+			sg_count++;
+			if(Math.Abs(point.X - origin.X) >= radius || Math.Abs(point.Y - origin.Y) >= radius){
+				return;
+			}
+			List<(Microsoft.Xna.Framework.Vector2, String)> tilesToCheck = new List<(Microsoft.Xna.Framework.Vector2, String)>();
+			tilesToCheck.Add((point, fromDirection));
+			switch(fromDirection)
+			{
+				case "north":
+					tilesToCheck.Add((new Microsoft.Xna.Framework.Vector2(point.X-1,point.Y), "east")); 
+					tilesToCheck.Add((new Microsoft.Xna.Framework.Vector2(point.X,point.Y+1), "north"));
+					tilesToCheck.Add((new Microsoft.Xna.Framework.Vector2(point.X+1,point.Y), "west"));
+					break;
+				case "east":
+					tilesToCheck.Add((new Microsoft.Xna.Framework.Vector2(point.X,point.Y+1), "north"));
+					tilesToCheck.Add((new Microsoft.Xna.Framework.Vector2(point.X,point.Y-1), "south"));
+					tilesToCheck.Add((new Microsoft.Xna.Framework.Vector2(point.X-1,point.Y), "east"));
+					break;
+				case "west":
+					tilesToCheck.Add((new Microsoft.Xna.Framework.Vector2(point.X,point.Y-1), "south"));
+					tilesToCheck.Add((new Microsoft.Xna.Framework.Vector2(point.X,point.Y+1), "north"));
+					tilesToCheck.Add((new Microsoft.Xna.Framework.Vector2(point.X+1,point.Y), "west"));
+					break;
+				case "south":
+					tilesToCheck.Add((new Microsoft.Xna.Framework.Vector2(point.X-1,point.Y), "east"));
+					tilesToCheck.Add((new Microsoft.Xna.Framework.Vector2(point.X,point.Y-1), "south"));
+					tilesToCheck.Add((new Microsoft.Xna.Framework.Vector2(point.X+1,point.Y), "west"));
+					break;
+			}
+			foreach((Microsoft.Xna.Framework.Vector2, String) pair in tilesToCheck) {
+				(Microsoft.Xna.Framework.Vector2 v, string dir) = pair;
+				Microsoft.Xna.Framework.Vector2.Distance(ref v, ref origin, out var distance);
+				if (Math.Round(distance) > radius) {
+					continue;
+				}
+				bool placedGrass = tryPlaceBombGrass(location, v);
+				if(placedGrass){
+					startGrassPlace(location, radius, v, origin, dir);
+				}
+			}
+			// for(int j = 1 * -1; j <= 1; j++){
+			// 	for(int k = 1 * -1; k <= 1; k++){
+			// 		Microsoft.Xna.Framework.Vector2 toCheck = new Microsoft.Xna.Framework.Vector2(point.X+j, point.Y+k);
+			// 		Microsoft.Xna.Framework.Vector2.Distance(ref origin, ref toCheck, out var distance);
+			// 		if (Math.Round(distance) > radius){
+			// 			continue;
+			// 		}
+			// 		bool place = tryPlaceBombGrass(location, toCheck);
+			// 		if(place) {	
+			// 			startGrassPlace(location, radius, toCheck, origin);
+			// 		}
+			// 	}
+			// }
+		}
+
 		// When you place a grass bomb, I indicate it within the location's modData.
 		// Once explode is called, I check if there is a grass bomb placed in that location.
 		// If not, I pass through to the original method. Otherwise, I use my customized version.
@@ -61,20 +162,52 @@ namespace GrassBomb
 						Parent = __instance
 					}
 				};
-				for (int i = 0; i < radius * 2 + 1; i++)
-				{
-					for (int j = 0; j < radius * 2 + 1; j++)
+				//Spawn First Grass
+				sg_count = 0;
+				tp_count = 0;
+				adj_count = 0;
+				tryPlaceBombGrass(__instance, tileLocation, true);
+				startGrassPlace(__instance, radius, new Microsoft.Xna.Framework.Vector2(tileLocation.X, tileLocation.Y-1), tileLocation, "south");
+				startGrassPlace(__instance, radius, new Microsoft.Xna.Framework.Vector2(tileLocation.X, tileLocation.Y+1), tileLocation, "north");
+				startGrassPlace(__instance, radius, new Microsoft.Xna.Framework.Vector2(tileLocation.X-1, tileLocation.Y), tileLocation, "east");
+				startGrassPlace(__instance, radius, new Microsoft.Xna.Framework.Vector2(tileLocation.X+1, tileLocation.Y), tileLocation, "west");
+
+				Monitor.Log(string.Format("startGrass calls: {0}, tryPlaceGrass calls: {1}, hasAdjacentGrass calls: {2}", sg_count, tp_count, adj_count), LogLevel.Alert);
+				if( radius < 10 ) {
+					for (int i = 0; i < radius * 2 + 1; i++)
 					{
-
-
-						if (i == 0 || j == 0 || i == radius * 2 || j == radius * 2)
+						for (int j = 0; j < radius * 2 + 1; j++)
 						{
-							num = (circleOutlineGrid[i, j] ? 1 : 0);
-						}
-						else if (circleOutlineGrid[i, j])
-						{
-							num += ((j <= radius) ? 1 : (-1));
-							if (num <= 0)
+							if (i == 0 || j == 0 || i == radius * 2 || j == radius * 2)
+							{
+								num = (circleOutlineGrid[i, j] ? 1 : 0);
+							}
+							else if (circleOutlineGrid[i, j])
+							{
+								num += ((j <= radius) ? 1 : (-1));
+								if (num <= 0)
+								{
+									if (Game1.random.NextDouble() < 0.45)
+									{
+										if (Game1.random.NextDouble() >= 0.5)
+										{
+											temporaryAnimatedSpriteList.Add(new TemporaryAnimatedSprite(362, Game1.random.Next(30, 90), 6, 1, new Microsoft.Xna.Framework.Vector2(vector.X * 64f, vector.Y * 64f), flicker: false, Game1.random.NextDouble() >= 0.5)
+											{
+												delayBeforeAnimationStart = Game1.random.Next(700)
+											});
+										}
+										else
+										{
+											temporaryAnimatedSpriteList.Add(new TemporaryAnimatedSprite(5, new Microsoft.Xna.Framework.Vector2(vector.X * 64f, vector.Y * 64f), Color.ForestGreen, 8, flipped: false, 50f)
+											{
+												delayBeforeAnimationStart = Game1.random.Next(200),
+												scale = (float)Game1.random.Next(5, 15) / 10f
+											});
+										}
+									}
+								}
+							}
+							if (num >= 1)
 							{
 								if (Game1.random.NextDouble() < 0.45)
 								{
@@ -87,50 +220,25 @@ namespace GrassBomb
 									}
 									else
 									{
-										temporaryAnimatedSpriteList.Add(new TemporaryAnimatedSprite(5, new Microsoft.Xna.Framework.Vector2(vector.X * 64f, vector.Y * 64f), Color.ForestGreen, 8, flipped: false, 50f)
+										temporaryAnimatedSpriteList.Add(new TemporaryAnimatedSprite(5, new Microsoft.Xna.Framework.Vector2(vector.X * 64f, vector.Y * 64f), Color.YellowGreen, 8, flipped: false, 50f)
 										{
 											delayBeforeAnimationStart = Game1.random.Next(200),
 											scale = (float)Game1.random.Next(5, 15) / 10f
 										});
 									}
 								}
+								temporaryAnimatedSpriteList.Add(new TemporaryAnimatedSprite(6, new Microsoft.Xna.Framework.Vector2(vector.X * 64f, vector.Y * 64f), Color.ForestGreen, 8, Game1.random.NextDouble() >= 0.5, Microsoft.Xna.Framework.Vector2.Distance(vector, tileLocation) * 20f));
 							}
+							vector.Y += 1f;
+							vector.Y = Math.Min(__instance.map.Layers[0].LayerHeight - 1, Math.Max(0f, vector.Y));
 						}
-						if (num >= 1)
-						{
-							if (!__instance.objects.ContainsKey(vector) && !__instance.terrainFeatures.ContainsKey(vector)){
-								__instance.terrainFeatures.Add(vector, new Grass(1, 4));
-							}
-							if (Game1.random.NextDouble() < 0.45)
-							{
-								if (Game1.random.NextDouble() >= 0.5)
-								{
-									temporaryAnimatedSpriteList.Add(new TemporaryAnimatedSprite(362, Game1.random.Next(30, 90), 6, 1, new Microsoft.Xna.Framework.Vector2(vector.X * 64f, vector.Y * 64f), flicker: false, Game1.random.NextDouble() >= 0.5)
-									{
-										delayBeforeAnimationStart = Game1.random.Next(700)
-									});
-								}
-								else
-								{
-									temporaryAnimatedSpriteList.Add(new TemporaryAnimatedSprite(5, new Microsoft.Xna.Framework.Vector2(vector.X * 64f, vector.Y * 64f), Color.YellowGreen, 8, flipped: false, 50f)
-									{
-										delayBeforeAnimationStart = Game1.random.Next(200),
-										scale = (float)Game1.random.Next(5, 15) / 10f
-									});
-								}
-							}
-							temporaryAnimatedSpriteList.Add(new TemporaryAnimatedSprite(6, new Microsoft.Xna.Framework.Vector2(vector.X * 64f, vector.Y * 64f), Color.ForestGreen, 8, Game1.random.NextDouble() >= 0.5, Microsoft.Xna.Framework.Vector2.Distance(vector, tileLocation) * 20f));
-						}
-						vector.Y += 1f;
+						vector.X += 1f;
+						vector.Y = Math.Min(__instance.map.Layers[0].LayerWidth - 1, Math.Max(0f, vector.X));
+						vector.Y = tileLocation.Y - (float)radius;
 						vector.Y = Math.Min(__instance.map.Layers[0].LayerHeight - 1, Math.Max(0f, vector.Y));
 					}
-					vector.X += 1f;
-					vector.Y = Math.Min(__instance.map.Layers[0].LayerWidth - 1, Math.Max(0f, vector.X));
-					vector.Y = tileLocation.Y - (float)radius;
-					vector.Y = Math.Min(__instance.map.Layers[0].LayerHeight - 1, Math.Max(0f, vector.Y));
 				}
 				Game1.Multiplayer.broadcastSprites(__instance, temporaryAnimatedSpriteList);
-
 				__instance.modData.Remove(key);
 				return false;
 			}	
@@ -160,7 +268,7 @@ namespace GrassBomb
 					shakeIntensity = 0.5f,
 					shakeIntensityChange = 0.002f,
 					extraInfoForEndBehavior = num,
-					bombRadius = 2,
+					bombRadius = 30,
 					textureName = grassBombTexture,
 					texture = texture,
 					endFunction = location.removeTemporarySpritesWithID,

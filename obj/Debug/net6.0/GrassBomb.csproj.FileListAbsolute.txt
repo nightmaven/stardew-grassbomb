@@ -1,0 +1,8 @@
+/home/wren/projects/StardewModding/GrassBomb/bin/Debug/net6.0/GrassBomb.deps.json
+/home/wren/projects/StardewModding/GrassBomb/bin/Debug/net6.0/GrassBomb.dll
+/home/wren/projects/StardewModding/GrassBomb/obj/Debug/net6.0/GrassBomb.csproj.AssemblyReference.cache
+/home/wren/projects/StardewModding/GrassBomb/obj/Debug/net6.0/GrassBomb.GeneratedMSBuildEditorConfig.editorconfig
+/home/wren/projects/StardewModding/GrassBomb/obj/Debug/net6.0/GrassBomb.AssemblyInfoInputs.cache
+/home/wren/projects/StardewModding/GrassBomb/obj/Debug/net6.0/GrassBomb.AssemblyInfo.cs
+/home/wren/projects/StardewModding/GrassBomb/obj/Debug/net6.0/GrassBomb.csproj.CoreCompileInputs.cache
+/home/wren/projects/StardewModding/GrassBomb/obj/Debug/net6.0/GrassBomb.dll
