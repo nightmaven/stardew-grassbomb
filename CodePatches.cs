@@ -46,18 +46,6 @@ namespace GrassBomb
 
 		static bool hasAdjacentGrass(GameLocation location, Microsoft.Xna.Framework.Vector2 tileLocation){
 			adj_count++;
-			// Microsoft.Xna.Framework.Vector2 toCheck = new Microsoft.Xna.Framework.Vector2(tileLocation.X-1, tileLocation.Y-1);
-			// for(int i = 0; i < 3; i++){
-			// 	for(int j = 0; j < 3; j++) {
-			// 		if(location.terrainFeatures.TryGetValue(toCheck, out var feature) && feature is Grass){
-			// 			return true;
-			// 		};
-			// 		toCheck.Y++;
-			// 	}
-			// 	toCheck.Y = tileLocation.Y-1;
-			// 	toCheck.X++;
-			// }
-			// return false;
 			return (location.terrainFeatures.TryGetValue(new Microsoft.Xna.Framework.Vector2(tileLocation.X + 1, tileLocation.Y), out var featureX) && featureX is Grass) ||
 				   (location.terrainFeatures.TryGetValue(new Microsoft.Xna.Framework.Vector2(tileLocation.X - 1, tileLocation.Y), out var featureX2) && featureX2 is Grass) ||
 				   (location.terrainFeatures.TryGetValue(new Microsoft.Xna.Framework.Vector2(tileLocation.X, tileLocation.Y - 1), out var featureY) && featureY is Grass) ||
@@ -70,9 +58,7 @@ namespace GrassBomb
 			if (!location.objects.ContainsKey(tileLocation) && 
 					!location.terrainFeatures.ContainsKey(tileLocation) && 
 					location.isTileOnMap(tileLocation) && 
-					//location.isTileLocationOpen(tileLocation) && 
-					location.CanItemBePlacedHere(tileLocation) && 
-					//location.isTilePlaceable(tileLocation) &&
+					location.CanItemBePlacedHere(tileLocation, itemIsPassable:true, collisionMask: (~CollisionMask.Characters | ~CollisionMask.Objects)) && 
 				   	((!ignoreAdjacency && hasAdjacentGrass(location, tileLocation)) || ignoreAdjacency)
 				) 
 					{
@@ -88,7 +74,6 @@ namespace GrassBomb
 				return;
 			}
 			List<(Microsoft.Xna.Framework.Vector2, String)> tilesToCheck = new List<(Microsoft.Xna.Framework.Vector2, String)>();
-			tilesToCheck.Add((point, fromDirection));
 			switch(fromDirection)
 			{
 				case "north":
@@ -167,10 +152,10 @@ namespace GrassBomb
 				tp_count = 0;
 				adj_count = 0;
 				tryPlaceBombGrass(__instance, tileLocation, true);
-				startGrassPlace(__instance, radius, new Microsoft.Xna.Framework.Vector2(tileLocation.X, tileLocation.Y-1), tileLocation, "south");
-				startGrassPlace(__instance, radius, new Microsoft.Xna.Framework.Vector2(tileLocation.X, tileLocation.Y+1), tileLocation, "north");
-				startGrassPlace(__instance, radius, new Microsoft.Xna.Framework.Vector2(tileLocation.X-1, tileLocation.Y), tileLocation, "east");
-				startGrassPlace(__instance, radius, new Microsoft.Xna.Framework.Vector2(tileLocation.X+1, tileLocation.Y), tileLocation, "west");
+				startGrassPlace(__instance, radius, tileLocation, tileLocation, "south");
+				startGrassPlace(__instance, radius, tileLocation, tileLocation, "north");
+				startGrassPlace(__instance, radius, tileLocation, tileLocation, "east");
+				startGrassPlace(__instance, radius, tileLocation, tileLocation, "west");
 
 				Monitor.Log(string.Format("startGrass calls: {0}, tryPlaceGrass calls: {1}, hasAdjacentGrass calls: {2}", sg_count, tp_count, adj_count), LogLevel.Alert);
 				if( radius < 10 ) {
@@ -268,7 +253,7 @@ namespace GrassBomb
 					shakeIntensity = 0.5f,
 					shakeIntensityChange = 0.002f,
 					extraInfoForEndBehavior = num,
-					bombRadius = 30,
+					bombRadius = Config.BombRadius,
 					textureName = grassBombTexture,
 					texture = texture,
 					endFunction = location.removeTemporarySpritesWithID,

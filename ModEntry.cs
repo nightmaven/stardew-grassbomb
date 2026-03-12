@@ -40,6 +40,21 @@ namespace GrassBomb
                 save: () => this.Helper.WriteConfig(Config)
             );
 
+             configMenu.AddNumberOption(
+                mod: this.ModManifest,
+                name: () => "Bomb Price",
+                tooltip: () => "The price of the bomb at the dwarf's shop.",
+                getValue: () => Config.BombPrice,
+                setValue: value => Config.BombPrice = value
+            );
+
+			 configMenu.AddNumberOption(
+                mod: this.ModManifest,
+                name: () => "Bomb Radius",
+                tooltip: () => "Radius of bomb explosion. Effects will be disabled when radius > 10 due to performance.",
+                getValue: () => Config.BombRadius,
+                setValue: value => Config.BombRadius = value
+            );
 			// Resetting any stray modData
 			foreach(GameLocation loc in Game1.locations){
 				loc.modData.RemoveWhere(x => x.Key.Contains("GrassBombExploding"));
@@ -90,7 +105,7 @@ namespace GrassBomb
 					dict["Dwarf"].Items.Add( new ShopItemData() {
 						Id = grassBombName,
 					   	ItemId = grassBombName,
-						Price = 1500,
+						Price = Config.BombPrice
 					});	
 				});
 			}

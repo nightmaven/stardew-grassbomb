@@ -2,6 +2,7 @@ namespace GrassBomb
 {
     public class ModConfig
     {
-        public bool ModEnabled { get; set; } = true;
+		public int BombRadius { get; set; } = 2;
+		public int BombPrice  { get; set; } = 2100;
     }
 }
