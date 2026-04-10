@@ -2,27 +2,27 @@ using HarmonyLib;
 using StardewModdingAPI;
 using StardewModdingAPI.Events;
 using StardewValley;
-using StardewValley.Objects;
 using StardewValley.GameData.Objects;
 using StardewValley.GameData.Shops;
 using Microsoft.Xna.Framework.Graphics;
 
 namespace GrassBomb
 {
-    /// <summary>The mod entry point.</summary>
     public class ModEntry : Mod
     {
-        static string grassBombName = "bluquill.GrassBomb.grassBomb";
-        static string grassBombTexture = "Objects/bluquill.GrassBomb.grassBomb";
+        static string grassBombName = "kinivy_GrassBomb_GrassBomb";
+        static string grassBombTexture = "Tilesheets/kinivy_GrassBomb_GrassBomb";
 
         internal static ModConfig Config;
         
         public override void Entry(IModHelper helper)
         {
             Config = helper.ReadConfig<ModConfig>();
-            // helper.Events.World.ObjectListChanged += placedSign;
             helper.Events.GameLoop.GameLaunched += OnGameLaunched;
             helper.Events.Content.AssetRequested += OnAssetRequested;
+            helper.Events.GameLoop.SaveLoaded += onSaveLoaded;
+            helper.Events.GameLoop.DayEnding += onDayEnding;
+            helper.Events.Player.Warped += onWarped;
             
             var harmony = new Harmony(this.ModManifest.UniqueID);
             CodePatches.Initialize(Monitor, Config, harmony);
@@ -40,7 +40,7 @@ namespace GrassBomb
                 save: () => this.Helper.WriteConfig(Config)
             );
 
-             configMenu.AddNumberOption(
+            configMenu.AddNumberOption(
                 mod: this.ModManifest,
                 name: () => "Bomb Price",
                 tooltip: () => "The price of the bomb at the dwarf's shop.",
@@ -48,16 +48,30 @@ namespace GrassBomb
                 setValue: value => Config.BombPrice = value
             );
 
-			 configMenu.AddNumberOption(
+			configMenu.AddNumberOption(
                 mod: this.ModManifest,
                 name: () => "Bomb Radius",
                 tooltip: () => "Radius of bomb explosion. Effects will be disabled when radius > 10 due to performance.",
                 getValue: () => Config.BombRadius,
                 setValue: value => Config.BombRadius = value
             );
-			// Resetting any stray modData
+		}
+
+		private void onSaveLoaded(object? sender, SaveLoadedEventArgs e) {
 			foreach(GameLocation loc in Game1.locations){
 				loc.modData.RemoveWhere(x => x.Key.Contains("GrassBombExploding"));
+			}
+		}
+
+		private void onDayEnding(object? sender, DayEndingEventArgs e) {
+			foreach(GameLocation loc in Game1.locations){
+				loc.modData.RemoveWhere(x => x.Key.Contains("GrassBombExploding"));
+			}
+		}
+
+		private void onWarped(object? sender, WarpedEventArgs e) {
+			foreach(GameLocation loc in Game1.locations){
+				loc.modData.RemoveWhere(x => x.Key.Contains("GrassBombExploding") && loc.farmers.Count == 0);
 			}
 		}
 
@@ -92,19 +106,26 @@ namespace GrassBomb
             {
                 e.LoadFromModFile<Texture2D>("Assets/grass_bomb.png", AssetLoadPriority.Medium);
             }
+			else if (e.Name.IsEquivalentTo("Data/NPCGiftTastes")){
+				e.Edit((IAssetData data) =>
+                {
+                    var dict = data.GetData<Dictionary<string, string>>();
+                    dict["Universal_dislike"] = dict["Universal_dislike"] + (grassBombName);
+				});
+			}
             else if(e.Name.IsEquivalentTo("Data/CraftingRecipes"))
             {
                 e.Edit((IAssetData data) =>
                 {
                     var dict = data.GetData<Dictionary<string, string>>();
-                    dict["grassBomb"] = $"382 1 771 100/Home/{grassBombName}/false/Farming 5/";
+                    dict["grassBomb"] = $"771 210 382 1/Home/{grassBombName}/false/Farming 5/";
                 });
             } else if (e.Name.IsEquivalentTo("Data/Shops")) {
 				e.Edit((IAssetData data) => {
                     var dict = data.GetData<Dictionary<string, ShopData>>();
 					dict["Dwarf"].Items.Add( new ShopItemData() {
 						Id = grassBombName,
-					   	ItemId = grassBombName,
+						ItemId = grassBombName,
 						Price = Config.BombPrice
 					});	
 				});

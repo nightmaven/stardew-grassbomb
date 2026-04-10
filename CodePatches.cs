@@ -1,17 +1,9 @@
-using System;
-using System.Collections;
-using System.Numerics;
-using System.Runtime.CompilerServices;
 using HarmonyLib;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using StardewModdingAPI;
-using StardewModdingAPI.Events;
-using StardewModdingAPI.Utilities;
 using StardewValley;
-using StardewValley.Objects;
 using StardewValley.TerrainFeatures;
-using xTile.Format;
 
 namespace GrassBomb
 {
@@ -20,14 +12,8 @@ namespace GrassBomb
         static IMonitor Monitor { get; set; }
         static ModConfig Config { get; set; }
 
-        static string grassBombName = "bluquill.GrassBomb.grassBomb";
-        static string grassBombTexture = "Objects/bluquill.GrassBomb.grassBomb";
-
-
-		static int sg_count = 0;
-		static int tp_count = 0;
-		static int adj_count = 0;
-		
+        static string grassBombName = "kinivy_GrassBomb_GrassBomb";
+        static string grassBombTexture = "Tilesheets/kinivy_GrassBomb_GrassBomb";
 
         public static void Initialize(IMonitor monitor, ModConfig config, Harmony harmony)
         {
@@ -45,7 +31,6 @@ namespace GrassBomb
 		
 
 		static bool hasAdjacentGrass(GameLocation location, Microsoft.Xna.Framework.Vector2 tileLocation){
-			adj_count++;
 			return (location.terrainFeatures.TryGetValue(new Microsoft.Xna.Framework.Vector2(tileLocation.X + 1, tileLocation.Y), out var featureX) && featureX is Grass) ||
 				   (location.terrainFeatures.TryGetValue(new Microsoft.Xna.Framework.Vector2(tileLocation.X - 1, tileLocation.Y), out var featureX2) && featureX2 is Grass) ||
 				   (location.terrainFeatures.TryGetValue(new Microsoft.Xna.Framework.Vector2(tileLocation.X, tileLocation.Y - 1), out var featureY) && featureY is Grass) ||
@@ -54,7 +39,6 @@ namespace GrassBomb
 
 
 		static bool tryPlaceBombGrass(GameLocation location, Microsoft.Xna.Framework.Vector2 tileLocation, bool ignoreAdjacency=false){
-			tp_count++;
 			if (!location.objects.ContainsKey(tileLocation) && 
 					!location.terrainFeatures.ContainsKey(tileLocation) && 
 					location.isTileOnMap(tileLocation) && 
@@ -68,8 +52,7 @@ namespace GrassBomb
 			return false;
 		}
 
-		static void startGrassPlace(GameLocation location, int radius, Microsoft.Xna.Framework.Vector2 point, Microsoft.Xna.Framework.Vector2 origin, string fromDirection){
-			sg_count++;
+		static void findValidGrassTile(GameLocation location, int radius, Microsoft.Xna.Framework.Vector2 point, Microsoft.Xna.Framework.Vector2 origin, string fromDirection){
 			if(Math.Abs(point.X - origin.X) >= radius || Math.Abs(point.Y - origin.Y) >= radius){
 				return;
 			}
@@ -105,22 +88,9 @@ namespace GrassBomb
 				}
 				bool placedGrass = tryPlaceBombGrass(location, v);
 				if(placedGrass){
-					startGrassPlace(location, radius, v, origin, dir);
+					findValidGrassTile(location, radius, v, origin, dir);
 				}
 			}
-			// for(int j = 1 * -1; j <= 1; j++){
-			// 	for(int k = 1 * -1; k <= 1; k++){
-			// 		Microsoft.Xna.Framework.Vector2 toCheck = new Microsoft.Xna.Framework.Vector2(point.X+j, point.Y+k);
-			// 		Microsoft.Xna.Framework.Vector2.Distance(ref origin, ref toCheck, out var distance);
-			// 		if (Math.Round(distance) > radius){
-			// 			continue;
-			// 		}
-			// 		bool place = tryPlaceBombGrass(location, toCheck);
-			// 		if(place) {	
-			// 			startGrassPlace(location, radius, toCheck, origin);
-			// 		}
-			// 	}
-			// }
 		}
 
 		// When you place a grass bomb, I indicate it within the location's modData.
@@ -148,16 +118,13 @@ namespace GrassBomb
 					}
 				};
 				//Spawn First Grass
-				sg_count = 0;
-				tp_count = 0;
-				adj_count = 0;
 				tryPlaceBombGrass(__instance, tileLocation, true);
-				startGrassPlace(__instance, radius, tileLocation, tileLocation, "south");
-				startGrassPlace(__instance, radius, tileLocation, tileLocation, "north");
-				startGrassPlace(__instance, radius, tileLocation, tileLocation, "east");
-				startGrassPlace(__instance, radius, tileLocation, tileLocation, "west");
 
-				Monitor.Log(string.Format("startGrass calls: {0}, tryPlaceGrass calls: {1}, hasAdjacentGrass calls: {2}", sg_count, tp_count, adj_count), LogLevel.Alert);
+				findValidGrassTile(__instance, radius, tileLocation, tileLocation, "south");
+				findValidGrassTile(__instance, radius, tileLocation, tileLocation, "north");
+				findValidGrassTile(__instance, radius, tileLocation, tileLocation, "east");
+				findValidGrassTile(__instance, radius, tileLocation, tileLocation, "west");
+
 				if( radius < 10 ) {
 					for (int i = 0; i < radius * 2 + 1; i++)
 					{
