@@ -6,5 +6,5 @@
   "UniqueID": "kinivy.GrassBomb",
   "EntryDll": "GrassBomb.dll",
   "MinimumApiVersion": "4.0.0",
-  "UpdateKeys": []
+  "UpdateKeys": [ "Nexus:49084"]
 }
