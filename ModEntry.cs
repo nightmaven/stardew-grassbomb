@@ -110,7 +110,7 @@ namespace GrassBomb
 				e.Edit((IAssetData data) =>
                 {
                     var dict = data.GetData<Dictionary<string, string>>();
-                    dict["Universal_dislike"] = dict["Universal_dislike"] + (grassBombName);
+                    dict["Universal_Dislike"] = dict["Universal_Dislike"] + (grassBombName);
 				});
 			}
             else if(e.Name.IsEquivalentTo("Data/CraftingRecipes"))
