@@ -42,7 +42,7 @@ namespace GrassBomb
 			if (!location.objects.ContainsKey(tileLocation) && 
 					!location.terrainFeatures.ContainsKey(tileLocation) && 
 					location.isTileOnMap(tileLocation) && 
-					location.CanItemBePlacedHere(tileLocation, itemIsPassable:true, collisionMask: (~CollisionMask.Characters | ~CollisionMask.Objects)) && 
+					location.CanItemBePlacedHere(tileLocation, itemIsPassable:true, collisionMask: (CollisionMask.All & ~CollisionMask.Characters & ~CollisionMask.Objects & ~CollisionMask.Farmers)) && 
 				   	((!ignoreAdjacency && hasAdjacentGrass(location, tileLocation)) || ignoreAdjacency)
 				) 
 					{
