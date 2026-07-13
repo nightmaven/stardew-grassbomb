@@ -197,7 +197,7 @@ namespace GrassBomb
 		}
 		
 		static bool PlacementAction_prefix(StardewValley.Object __instance, ref bool __result, GameLocation location, int x, int y, Farmer who = null){
-			if(__instance.itemId.Contains("bluquill.GrassBomb.grassBomb")){
+			if(__instance.itemId.Contains(grassBombName)){
 				Microsoft.Xna.Framework.Vector2 vector = new Microsoft.Xna.Framework.Vector2(x / 64, y / 64);
 				__instance.setHealth(10);
 				__instance.Location = location;

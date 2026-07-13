@@ -1,10 +1,10 @@
 {
   "Name": "Grass Bomb",
-  "Author": "bluquill",
+  "Author": "kinivy",
   "Version": "1.0.0",
   "Description": "A bomb that explodes into a field of grass!",
-  "UniqueID": "bluquill.GrassBomb",
+  "UniqueID": "kinivy.GrassBomb",
   "EntryDll": "GrassBomb.dll",
   "MinimumApiVersion": "4.0.0",
-  "UpdateKeys": [],
+  "UpdateKeys": []
 }
