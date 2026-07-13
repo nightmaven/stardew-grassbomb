@@ -5,13 +5,19 @@ using StardewValley;
 using StardewValley.GameData.Objects;
 using StardewValley.GameData.Shops;
 using Microsoft.Xna.Framework.Graphics;
+using System.Data.Common;
+using System.Runtime.CompilerServices;
 
 namespace GrassBomb
 {
     public class ModEntry : Mod
     {
         static string grassBombName = "kinivy_GrassBomb_GrassBomb";
+        static string blueGrassBombName = "kinivy_GrassBomb_BlueGrassBomb";
+
         static string grassBombTexture = "Tilesheets/kinivy_GrassBomb_GrassBomb";
+        static string blueGrassBombTexture = "Tilesheets/kinivy_GrassBomb_BlueGrassBomb";
+
 
         internal static ModConfig Config;
         
@@ -93,17 +99,39 @@ namespace GrassBomb
 							"bomb_item"
 						]
                     };
+                    dict[blueGrassBombName] = new()
+                    {
+                        Name = blueGrassBombName,
+                        DisplayName = "Blue Grass Bomb",
+                        Description = "A bomb that explodes into a field of blue grass!",
+						CanBeGivenAsGift = true,
+						CanBeTrashed = true,
+                        Type = "Crafting",
+                        Category = -8,
+                        Price = 50,
+                        Edibility = -300,
+						SpriteIndex = 0,
+                        Texture = blueGrassBombTexture,
+                        ContextTags = [
+							"color_blue",
+							"bomb_item"
+						]
+                    };
                 });
 			} 
             else if (e.Name.IsEquivalentTo(grassBombTexture))
             {
                 e.LoadFromModFile<Texture2D>("Assets/grass_bomb.png", AssetLoadPriority.Medium);
             }
+            else if (e.Name.IsEquivalentTo(blueGrassBombTexture))
+            {
+                e.LoadFromModFile<Texture2D>("Assets/blue_grass_bomb.png", AssetLoadPriority.Medium);
+            }
 			else if (e.Name.IsEquivalentTo("Data/NPCGiftTastes")){
 				e.Edit((IAssetData data) =>
                 {
                     var dict = data.GetData<Dictionary<string, string>>();
-                    dict["Universal_Dislike"] = dict["Universal_Dislike"] + (grassBombName);
+                    dict["Universal_Dislike"] = dict["Universal_Dislike"] + (grassBombName) + (blueGrassBombName);
 				});
 			}
             else if(e.Name.IsEquivalentTo("Data/CraftingRecipes"))
@@ -111,7 +139,8 @@ namespace GrassBomb
                 e.Edit((IAssetData data) =>
                 {
                     var dict = data.GetData<Dictionary<string, string>>();
-                    dict["grassBomb"] = $"771 210 382 1/Home/{grassBombName}/false/Farming 5/";
+                    dict[grassBombName] = $"771 100 382 1/Field/{grassBombName}/false/Farming 5/";
+                    dict[blueGrassBombName] = $"771 200 Moss 100 MysticSyrup 10 382 1/Field/{blueGrassBombName}/false/null/";
                 });
             } else if (e.Name.IsEquivalentTo("Data/Shops")) {
 				e.Edit((IAssetData data) => {
@@ -120,7 +149,23 @@ namespace GrassBomb
 						Id = grassBombName,
 						ItemId = grassBombName,
 						Price = Config.BombPrice
-					});	
+					});
+                    dict["QiGemShop"].Items.Add( new ShopItemData()
+                    {
+                       Id = blueGrassBombName,
+                       ItemId = blueGrassBombName,
+                       TradeItemId = "(O)858",
+                       TradeItemAmount = Config.BlueBombGemPrice,
+                    });	
+                    dict["QiGemShop"].Items.Add( new ShopItemData()
+                    {
+                       Id = blueGrassBombName + "_Recipe",
+                       ItemId = blueGrassBombName,
+                       TradeItemId = "(O)858",
+                       TradeItemAmount = Config.BlueBombRecipeGemPrice,
+                       IsRecipe = true,
+                       ObjectInternalName = blueGrassBombName
+                    });	
 				});
 			}
         }

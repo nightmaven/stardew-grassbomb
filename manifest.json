@@ -1,7 +1,7 @@
 {
   "Name": "Grass Bomb",
   "Author": "kinivy",
-  "Version": "1.0.0",
+  "Version": "1.1.0",
   "Description": "A bomb that explodes into a field of grass!",
   "UniqueID": "kinivy.GrassBomb",
   "EntryDll": "GrassBomb.dll",

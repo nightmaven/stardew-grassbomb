@@ -14,6 +14,8 @@ namespace GrassBomb
 
         static string grassBombName = "kinivy_GrassBomb_GrassBomb";
         static string grassBombTexture = "Tilesheets/kinivy_GrassBomb_GrassBomb";
+		static string blueGrassBombName = "kinivy_GrassBomb_BlueGrassBomb";
+        static string blueGrassBombTexture = "Tilesheets/kinivy_GrassBomb_BlueGrassBomb";
 
         public static void Initialize(IMonitor monitor, ModConfig config, Harmony harmony)
         {
@@ -38,21 +40,26 @@ namespace GrassBomb
 		}
 
 
-		static bool tryPlaceBombGrass(GameLocation location, Microsoft.Xna.Framework.Vector2 tileLocation, bool ignoreAdjacency=false){
+		static bool tryPlaceBombGrass(GameLocation location, Microsoft.Xna.Framework.Vector2 tileLocation, bool ignoreAdjacency=false, bool isBlue = false){
 			if (!location.objects.ContainsKey(tileLocation) && 
 					!location.terrainFeatures.ContainsKey(tileLocation) && 
 					location.isTileOnMap(tileLocation) && 
 					location.CanItemBePlacedHere(tileLocation, itemIsPassable:true, collisionMask: (CollisionMask.All & ~CollisionMask.Characters & ~CollisionMask.Objects & ~CollisionMask.Farmers)) && 
 				   	((!ignoreAdjacency && hasAdjacentGrass(location, tileLocation)) || ignoreAdjacency)
-				) 
-					{
-		    	location.terrainFeatures.Add(tileLocation, new Grass(1, 4));
+			) {
+				if (isBlue)
+				{
+					location.terrainFeatures.Add(tileLocation, new Grass(7, 4));	
+				} else
+				{
+		    		location.terrainFeatures.Add(tileLocation, new Grass(1, 4));
+				}
 				return true;
 			}
 			return false;
 		}
 
-		static void findValidGrassTile(GameLocation location, int radius, Microsoft.Xna.Framework.Vector2 point, Microsoft.Xna.Framework.Vector2 origin, string fromDirection){
+		static void findValidGrassTile(GameLocation location, int radius, Microsoft.Xna.Framework.Vector2 point, Microsoft.Xna.Framework.Vector2 origin, string fromDirection, bool isBlue = false){
 			if(Math.Abs(point.X - origin.X) >= radius || Math.Abs(point.Y - origin.Y) >= radius){
 				return;
 			}
@@ -86,9 +93,9 @@ namespace GrassBomb
 				if (Math.Round(distance) > radius) {
 					continue;
 				}
-				bool placedGrass = tryPlaceBombGrass(location, v);
+				bool placedGrass = tryPlaceBombGrass(location, v, false, isBlue);
 				if(placedGrass){
-					findValidGrassTile(location, radius, v, origin, dir);
+					findValidGrassTile(location, radius, v, origin, dir, isBlue);
 				}
 			}
 		}
@@ -98,10 +105,13 @@ namespace GrassBomb
 		// If not, I pass through to the original method. Otherwise, I use my customized version.
 		static bool Explode_Prefix(GameLocation __instance, Microsoft.Xna.Framework.Vector2 tileLocation, int radius, Farmer who, bool damageFarmers = true, int damage_amount = -1, bool destroyObjects = true){
 			String key = string.Format("GrassBombExploding: {0} {1}", tileLocation.X, tileLocation.Y);
-			if(!__instance.modData.ContainsKey(key)){
+			String blueKey = "Blue" + key;
+
+			if(!__instance.modData.ContainsKey(key) && !__instance.modData.ContainsKey(blueKey)){
 				return true;
 			} else {
 				int num = 0;
+				bool isBlue = __instance.modData.ContainsKey(blueKey);
 				__instance.updateMap();
 				Microsoft.Xna.Framework.Vector2 vector = new Microsoft.Xna.Framework.Vector2(Math.Min(__instance.map.Layers[0].LayerWidth - 1, Math.Max(0f, tileLocation.X - (float)radius)), Math.Min(__instance.map.Layers[0].LayerHeight - 1, Math.Max(0f, tileLocation.Y - (float)radius)));
 				bool[,] circleOutlineGrid = Game1.getCircleOutlineGrid(radius);
@@ -118,12 +128,15 @@ namespace GrassBomb
 					}
 				};
 				//Spawn First Grass
-				tryPlaceBombGrass(__instance, tileLocation, true);
+				tryPlaceBombGrass(__instance, tileLocation, true, isBlue);
 
-				findValidGrassTile(__instance, radius, tileLocation, tileLocation, "south");
-				findValidGrassTile(__instance, radius, tileLocation, tileLocation, "north");
-				findValidGrassTile(__instance, radius, tileLocation, tileLocation, "east");
-				findValidGrassTile(__instance, radius, tileLocation, tileLocation, "west");
+				findValidGrassTile(__instance, radius, tileLocation, tileLocation, "south", isBlue);
+				findValidGrassTile(__instance, radius, tileLocation, tileLocation, "north", isBlue);
+				findValidGrassTile(__instance, radius, tileLocation, tileLocation, "east", isBlue);
+				findValidGrassTile(__instance, radius, tileLocation, tileLocation, "west", isBlue);
+
+				Color effectColor = isBlue ? Color.Blue : Color.ForestGreen;
+				Color secEffectColor = isBlue ? Color.Cyan : Color.YellowGreen;
 
 				if( radius < 10 ) {
 					for (int i = 0; i < radius * 2 + 1; i++)
@@ -150,7 +163,7 @@ namespace GrassBomb
 										}
 										else
 										{
-											temporaryAnimatedSpriteList.Add(new TemporaryAnimatedSprite(5, new Microsoft.Xna.Framework.Vector2(vector.X * 64f, vector.Y * 64f), Color.ForestGreen, 8, flipped: false, 50f)
+											temporaryAnimatedSpriteList.Add(new TemporaryAnimatedSprite(5, new Microsoft.Xna.Framework.Vector2(vector.X * 64f, vector.Y * 64f), effectColor, 8, flipped: false, 50f)
 											{
 												delayBeforeAnimationStart = Game1.random.Next(200),
 												scale = (float)Game1.random.Next(5, 15) / 10f
@@ -172,14 +185,14 @@ namespace GrassBomb
 									}
 									else
 									{
-										temporaryAnimatedSpriteList.Add(new TemporaryAnimatedSprite(5, new Microsoft.Xna.Framework.Vector2(vector.X * 64f, vector.Y * 64f), Color.YellowGreen, 8, flipped: false, 50f)
+										temporaryAnimatedSpriteList.Add(new TemporaryAnimatedSprite(5, new Microsoft.Xna.Framework.Vector2(vector.X * 64f, vector.Y * 64f), secEffectColor, 8, flipped: false, 50f)
 										{
 											delayBeforeAnimationStart = Game1.random.Next(200),
 											scale = (float)Game1.random.Next(5, 15) / 10f
 										});
 									}
 								}
-								temporaryAnimatedSpriteList.Add(new TemporaryAnimatedSprite(6, new Microsoft.Xna.Framework.Vector2(vector.X * 64f, vector.Y * 64f), Color.ForestGreen, 8, Game1.random.NextDouble() >= 0.5, Microsoft.Xna.Framework.Vector2.Distance(vector, tileLocation) * 20f));
+								temporaryAnimatedSpriteList.Add(new TemporaryAnimatedSprite(6, new Microsoft.Xna.Framework.Vector2(vector.X * 64f, vector.Y * 64f), effectColor, 8, Game1.random.NextDouble() >= 0.5, Microsoft.Xna.Framework.Vector2.Distance(vector, tileLocation) * 20f));
 							}
 							vector.Y += 1f;
 							vector.Y = Math.Min(__instance.map.Layers[0].LayerHeight - 1, Math.Max(0f, vector.Y));
@@ -197,7 +210,8 @@ namespace GrassBomb
 		}
 		
 		static bool PlacementAction_prefix(StardewValley.Object __instance, ref bool __result, GameLocation location, int x, int y, Farmer who = null){
-			if(__instance.itemId.Contains(grassBombName)){
+			if(__instance.itemId.Contains(grassBombName) || __instance.itemId.Contains(blueGrassBombName)){
+				bool isBlue = __instance.itemId.Contains(blueGrassBombName);
 				Microsoft.Xna.Framework.Vector2 vector = new Microsoft.Xna.Framework.Vector2(x / 64, y / 64);
 				__instance.setHealth(10);
 				__instance.Location = location;
@@ -213,7 +227,7 @@ namespace GrassBomb
                     }
 				int num = Game1.random.Next();
 				location.playSound("thudStep");
-				Texture2D texture = Game1.content.Load<Texture2D>(grassBombTexture);
+				Texture2D texture = isBlue? Game1.content.Load<Texture2D>(blueGrassBombTexture) : Game1.content.Load<Texture2D>(grassBombTexture);
 				// Draw Bomb TAS
 				Game1.Multiplayer.broadcastSprites(location, new TemporaryAnimatedSprite(0, 100f, 1, 24, vector * 64f, flicker: false, flipped: false, location, who)
 				{
@@ -221,7 +235,7 @@ namespace GrassBomb
 					shakeIntensityChange = 0.002f,
 					extraInfoForEndBehavior = num,
 					bombRadius = Config.BombRadius,
-					textureName = grassBombTexture,
+					textureName = isBlue ? blueGrassBombTexture : grassBombTexture,
 					texture = texture,
 					endFunction = location.removeTemporarySpritesWithID,
 					sourceRect = new Microsoft.Xna.Framework.Rectangle(0,0,16,16),
@@ -245,10 +259,10 @@ namespace GrassBomb
 				location.netAudio.StartPlaying("fuse");
 
 				String key = string.Format("GrassBombExploding: {0} {1}", vector.X, vector.Y);
+				if(isBlue) { key = "Blue" + key; }
 				location.modData[key] = "true";
 				__result = true;
 				return false;
-
 			}			
 			return true;
 		}
