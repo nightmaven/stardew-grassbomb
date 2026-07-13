@@ -22,7 +22,6 @@ namespace GrassBomb
             helper.Events.Content.AssetRequested += OnAssetRequested;
             helper.Events.GameLoop.SaveLoaded += onSaveLoaded;
             helper.Events.GameLoop.DayEnding += onDayEnding;
-            helper.Events.Player.Warped += onWarped;
             
             var harmony = new Harmony(this.ModManifest.UniqueID);
             CodePatches.Initialize(Monitor, Config, harmony);
@@ -66,12 +65,6 @@ namespace GrassBomb
 		private void onDayEnding(object? sender, DayEndingEventArgs e) {
 			foreach(GameLocation loc in Game1.locations){
 				loc.modData.RemoveWhere(x => x.Key.Contains("GrassBombExploding"));
-			}
-		}
-
-		private void onWarped(object? sender, WarpedEventArgs e) {
-			foreach(GameLocation loc in Game1.locations){
-				loc.modData.RemoveWhere(x => x.Key.Contains("GrassBombExploding") && loc.farmers.Count == 0);
 			}
 		}
 
